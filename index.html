@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expired Domain Hunter by Asif Mushaq</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden; /* Prevent horizontal scroll on the body */
+        }
+        .lds-dual-ring {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+        }
+        .lds-dual-ring:after {
+            content: " ";
+            display: block;
+            width: 16px;
+            height: 16px;
+            margin: 2px;
+            border-radius: 50%;
+            border: 3px solid #fff;
+            border-color: #fff transparent #fff transparent;
+            animation: lds-dual-ring 1.2s linear infinite;
+        }
+        @keyframes lds-dual-ring {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .scrape-btn-option:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+        /* Fade in/out animation */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+         @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        .fade-in {
+             animation: fadeIn 0.5s ease-out forwards;
+        }
+        .fade-out {
+            animation: fadeOut 0.5s ease-out forwards;
+        }
+        /* Shake animation for login error */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
+            20%, 40%, 60%, 80% { transform: translateX(5px); }
+        }
+        .shake-error {
+            animation: shake 0.5s ease-in-out;
+        }
+        /* Rocket animation */
+        @keyframes rocket-fly {
+            0% {
+                transform: translateY(80px) rotate(-45deg);
+                opacity: 0;
+            }
+            40% {
+                transform: translateY(0) rotate(-45deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-150px) rotate(-45deg);
+                opacity: 0;
+            }
+        }
+        .rocket {
+            animation: rocket-fly 2.5s ease-in-out forwards;
+        }
+        .tab-btn.active {
+            background-color: #0891b2; /* cyan-600 */
+            color: white;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen">
+
+    <!-- Login Modal -->
+    <div id="login-modal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-90 flex items-center justify-center z-50 transition-opacity duration-300 p-4">
+        <div id="login-card" class="bg-gray-800 p-8 rounded-2xl shadow-2xl w-full max-w-sm">
+            <h2 class="text-3xl font-bold text-center text-cyan-400 mb-2">Welcome Back</h2>
+            <p class="text-center text-gray-400 mb-6">Please log in to continue.</p>
+            <form id="login-form">
+                <div class="mb-4">
+                    <label for="username" class="block text-gray-300 text-sm font-bold mb-2">Username</label>
+                    <input type="text" id="username" class="bg-gray-900 border border-gray-700 rounded-lg w-full py-3 px-4 text-gray-300 focus:outline-none focus:ring-2 focus:ring-cyan-500" placeholder="Enter your username">
+                </div>
+                <div class="mb-6">
+                    <label for="password" class="block text-gray-300 text-sm font-bold mb-2">Password</label>
+                    <input type="password" id="password" class="bg-gray-900 border border-gray-700 rounded-lg w-full py-3 px-4 text-gray-300 focus:outline-none focus:ring-2 focus:ring-cyan-500" placeholder="Enter your password">
+                </div>
+                <button type="submit" class="w-full bg-cyan-600 hover:bg-cyan-700 text-white font-bold py-3 px-4 rounded-lg transition-transform transform hover:scale-105">Login</button>
+                <p id="error-message" class="text-red-400 text-sm mt-4 text-center hidden">Invalid username or password.</p>
+                <p class="text-gray-500 text-xs mt-6 text-center">To get your username and password, contact me on WhatsApp: <br> <a href="https://wa.me/923186838334" target="_blank" class="text-cyan-400 hover:underline">03186838334</a></p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Welcome Modal -->
+    <div id="welcome-modal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-90 flex items-center justify-center z-40 overflow-hidden">
+        <div class="bg-gradient-to-br from-cyan-800 to-gray-900 p-8 rounded-2xl shadow-2xl w-full max-w-sm text-center flex flex-col items-center fade-in relative h-64">
+             <div class="rocket absolute bottom-0">
+                <svg class="w-24 h-24 text-white" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
+                    <path d="M16,2.43a1,1,0,0,0-.79.39L11,8.38l-4.2,3.31a1,1,0,0,0-.31,1.09,1,1,0,0,0,1,0.72H12v6.4a1,1,0,0,0,.5,0.87,1,1,0,0,0,1,0l5.88-3.48a2,2,0,0,0,1.12-1.79V13.5h4.5a1,1,0,0,0,1-0.72,1,1,0,0,0-.31-1.09L21,8.38l-4.21-5.56A1,1,0,0,0,16,2.43ZM15,13.5v4.59l-3,1.78V13.5Zm8.18-3.08L19,13.5h-2V9.72l2.67-3.52,3.43,2.71ZM11,9.72V13.5H9l-4.18-3.08,3.43-2.71L11,9.72Z"/>
+                    <path d="M21.5,23h-11a1,1,0,0,0,0,2h11a1,1,0,0,0,0-2Z"/>
+                    <path d="M19.5,27h-7a1,1,0,0,0,0,2h7a1,1,0,0,0,0-2Z"/>
+                </svg>
+             </div>
+             <h2 class="text-4xl font-bold text-white mb-2 z-10">Welcome</h2>
+             <p class="text-gray-200 text-lg z-10">To this amazing tool</p>
+        </div>
+    </div>
+
+    <!-- Main Tool Container (Initially Hidden) -->
+    <div id="main-container" class="w-full max-w-7xl bg-gray-800 rounded-2xl shadow-lg p-4 sm:p-6 md:p-8 space-y-6 hidden">
+        
+        <!-- Tool Toggle -->
+        <div class="flex justify-center p-1 bg-gray-700 rounded-full">
+            <button id="expired-tab-btn" class="tab-btn active w-1/3 py-2 px-4 rounded-full text-sm font-semibold transition">Expired Domain Hunter</button>
+            <button id="poor-seo-tab-btn" class="tab-btn w-1/3 py-2 px-4 rounded-full text-sm font-semibold transition">Poor SEO Hunter</button>
+            <button id="broken-site-tab-btn" class="tab-btn w-1/3 py-2 px-4 rounded-full text-sm font-semibold transition">Broken Site Hunter</button>
+        </div>
+
+        <!-- Expired Domain Tool -->
+        <div id="expired-domain-tool">
+            <div class="text-center">
+                <h1 class="text-2xl md:text-4xl font-bold text-cyan-400">Expired Domain Hunter</h1>
+                <p class="text-gray-400 mt-2 text-sm md:text-base">Scrape expired domains for high-value leads.</p>
+            </div>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 justify-center items-center pt-2 gap-4">
+                <div class="w-full"><label for="country-filter" class="block text-sm font-medium text-gray-300 mb-2 text-center">Country:</label><select id="country-filter" class="bg-gray-700 border border-gray-600 text-white text-sm rounded-lg focus:ring-cyan-500 focus:border-cyan-500 block w-full p-2.5"></select></div>
+                <div class="w-full"><label for="extension-filter" class="block text-sm font-medium text-gray-300 mb-2 text-center">Extension:</label><select id="extension-filter" class="bg-gray-700 border border-gray-600 text-white text-sm rounded-lg focus:ring-cyan-500 focus:border-cyan-500 block w-full p-2.5"></select></div>
+                <div class="w-full"><label for="registrar-filter" class="block text-sm font-medium text-gray-300 mb-2 text-center">Registrar:</label><select id="registrar-filter" class="bg-gray-700 border border-gray-600 text-white text-sm rounded-lg focus:ring-cyan-500 focus:border-cyan-500 block w-full p-2.5"></select></div>
+                <div class="w-full"><label for="business-filter" class="block text-sm font-medium text-gray-300 mb-2 text-center">Business Type:</label><select id="business-filter" class="bg-gray-700 border border-gray-600 text-white text-sm rounded-lg focus:ring-cyan-500 focus:border-cyan-500 block w-full p-2.5"></select></div>
+                 <div class="w-full"><label for="traffic-filter" class="block text-sm font-medium text-gray-300 mb-2 text-center">Min. Traffic:</label><input type="number" id="traffic-filter" class="bg-gray-700 border border-gray-600 text-white text-sm rounded-lg focus:ring-cyan-500 focus:border-cyan-500 block w-full p-2.5" placeholder="e.g., 5000"></div>
+                 <div class="w-full"><label for="price-filter" class="block text-sm font-medium text-gray-300 mb-2 text-center">Min. Price ($):</label><input type="number" id="price-filter" class="bg-gray-700 border border-gray-600 text-white text-sm rounded-lg focus:ring-cyan-500 focus:border-cyan-500 block w-full p-2.5" placeholder="e.g., 500"></div>
+            </div>
+            <div id="action-buttons-expired" class="flex flex-wrap gap-4 justify-center pt-4">
+                 <button data-count="500" class="scrape-btn-option bg-cyan-600 hover:bg-cyan-700 text-white font-bold py-3 px-6 rounded-full transition-transform transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-cyan-500/50 flex items-center justify-center"><span>Scrape 500</span><div class="loader hidden lds-dual-ring ml-2"></div></button>
+                <button data-count="1000" class="scrape-btn-option bg-cyan-600 hover:bg-cyan-700 text-white font-bold py-3 px-6 rounded-full transition-transform transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-cyan-500/50 flex items-center justify-center"><span>Scrape 1000</span><div class="loader hidden lds-dual-ring ml-2"></div></button>
+                <button data-count="5000" class="scrape-btn-option bg-cyan-600 hover:bg-cyan-700 text-white font-bold py-3 px-6 rounded-full transition-transform transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-cyan-500/50 flex items-center justify-center"><span>Scrape 5000</span><div class="loader hidden lds-dual-ring ml-2"></div></button>
+                <button data-count="10000" class="scrape-btn-option bg-cyan-600 hover:bg-cyan-700 text-white font-bold py-3 px-6 rounded-full transition-transform transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-cyan-500/50 flex items-center justify-center"><span>Scrape 10,000</span><div class="loader hidden lds-dual-ring ml-2"></div></button>
+            </div>
+             <div id="results-container-expired" class="hidden mt-6">
+                <div class="flex flex-col md:flex-row justify-between items-center mb-4 gap-4">
+                    <h2 class="text-xl md:text-2xl font-bold text-gray-200">Potential Leads</h2>
+                    <div class="flex items-center gap-4">
+                        <p id="leads-count-expired" class="text-lg font-medium text-cyan-400 bg-gray-700 px-3 py-1 rounded-full"></p>
+                        <button id="export-btn-expired" class="hidden bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-full text-sm transition-transform transform hover:scale-105">Export as CSV</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto bg-gray-900 rounded-lg border border-gray-700"><div class="h-[60vh] overflow-y-auto">
+                    <table class="min-w-full text-left">
+                        <thead class="bg-gray-700/50 sticky top-0 z-10"><tr>
+                            <th class="p-4 text-sm font-semibold uppercase text-gray-400">Domain</th><th class="p-4 text-sm font-semibold uppercase text-gray-400">Business Type</th><th class="p-4 text-sm font-semibold uppercase text-gray-400">Previous Owner (Est.)</th><th class="p-4 text-sm font-semibold uppercase text-gray-400">Country</th><th class="p-4 text-sm font-semibold uppercase text-gray-400 text-center">DA</th><th class="p-4 text-sm font-semibold uppercase text-gray-400 text-center">Backlinks</th><th class="p-4 text-sm font-semibold uppercase text-gray-400 text-center">Monthly Traffic</th><th class="p-4 text-sm font-semibold uppercase text-gray-400 text-center">Price ($)</th><th class="p-4 text-sm font-semibold uppercase text-gray-400 text-center">Age</th><th class="p-4 text-sm font-semibold uppercase text-gray-400 text-center">Days Expired</th><th class="p-4 text-sm font-semibold uppercase text-gray-400">Registrar</th><th class="p-4 text-sm font-semibold uppercase text-gray-400">Research Owner</th>
+                        </tr></thead><tbody id="results-table-expired"></tbody>
+                    </table>
+                </div></div>
+            </div>
+        </div>
+
+        <!-- Poor SEO Tool -->
+        <div id="poor-seo-tool" class="hidden">
+            <div class="text-center">
+                <h1 class="text-2xl md:text-4xl font-bold text-green-400">Poor SEO Hunter</h1>
+                <p class="text-gray-400 mt-2 text-sm md:text-base">Find live sites with low scores that need your expertise.</p>
+            </div>
+             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 justify-center items-center pt-2 gap-4">
+                <div class="w-full"><label for="poor-country-filter" class="block text-sm font-medium text-gray-300 mb-2 text-center">Country:</label><select id="poor-country-filter" class="bg-gray-700 border border-gray-600 text-white text-sm rounded-lg focus:ring-green-500 focus:border-green-500 block w-full p-2.5"></select></div>
+                <div class="w-full"><label for="poor-extension-filter" class="block text-sm font-medium text-gray-300 mb-2 text-center">Extension:</label><select id="poor-extension-filter" class="bg-gray-700 border border-gray-600 text-white text-sm rounded-lg focus:ring-green-500 focus:border-green-500 block w-full p-2.5"></select></div>
+                <div class="w-full"><label for="poor-business-filter" class="block text-sm font-medium text-gray-300 mb-2 text-center">Business Type:</label><select id="poor-business-filter" class="bg-gray-700 border border-gray-600 text-white text-sm rounded-lg focus:ring-green-500 focus:border-green-500 block w-full p-2.5"></select></div>
+                 <div class="w-full"><label for="poor-traffic-filter" class="block text-sm font-medium text-gray-300 mb-2 text-center">Max. Traffic:</label><input type="number" id="poor-traffic-filter" class="bg-gray-700 border border-gray-600 text-white text-sm rounded-lg focus:ring-green-500 focus:border-green-500 block w-full p-2.5" placeholder="e.g., 1000"></div>
+            </div>
+            <div id="action-buttons-poor-seo" class="flex flex-wrap gap-4 justify-center pt-4">
+                 <button data-count="500" class="scrape-btn-option bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-full transition-transform transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-green-500/50 flex items-center justify-center"><span>Scrape 500</span><div class="loader hidden lds-dual-ring ml-2"></div></button>
+                <button data-count="1000" class="scrape-btn-option bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-full transition-transform transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-green-500/50 flex items-center justify-center"><span>Scrape 1000</span><div class="loader hidden lds-dual-ring ml-2"></div></button>
+                <button data-count="5000" class="scrape-btn-option bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-full transition-transform transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-green-500/50 flex items-center justify-center"><span>Scrape 5000</span><div class="loader hidden lds-dual-ring ml-2"></div></button>
+                <button data-count="10000" class="scrape-btn-option bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-full transition-transform transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-green-500/50 flex items-center justify-center"><span>Scrape 10,000</span><div class="loader hidden lds-dual-ring ml-2"></div></button>
+            </div>
+             <div id="results-container-poor-seo" class="hidden mt-6">
+                <div class="flex flex-col md:flex-row justify-between items-center mb-4 gap-4">
+                    <h2 class="text-xl md:text-2xl font-bold text-gray-200">Potential Leads</h2>
+                    <div class="flex items-center gap-4">
+                        <p id="leads-count-poor-seo" class="text-lg font-medium text-green-400 bg-gray-700 px-3 py-1 rounded-full"></p>
+                        <button id="export-contacts-btn-poor-seo" class="hidden bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-full text-sm transition-transform transform hover:scale-105">Export Contacts</button>
+                        <button id="export-btn-poor-seo" class="hidden bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-full text-sm transition-transform transform hover:scale-105">Export All</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto bg-gray-900 rounded-lg border border-gray-700"><div class="h-[60vh] overflow-y-auto">
+                    <table class="min-w-full text-left">
+                        <thead class="bg-gray-700/50 sticky top-0 z-10"><tr>
+                            <th class="p-4 text-sm font-semibold uppercase text-gray-400">Domain</th><th class="p-4 text-sm font-semibold uppercase text-gray-400">Business Type</th><th class="p-4 text-sm font-semibold uppercase text-gray-400">Owner (Est.)</th><th class="p-4 text-sm font-semibold uppercase text-gray-400">Country</th><th class="p-4 text-sm font-semibold uppercase text-gray-400 text-center">DA</th><th class="p-4 text-sm font-semibold uppercase text-gray-400 text-center">Monthly Traffic</th><th class="p-4 text-sm font-semibold uppercase text-gray-400 text-center">SEO Score /100</th><th class="p-4 text-sm font-semibold uppercase text-gray-400 text-center">Design Score /100</th><th class="p-4 text-sm font-semibold uppercase text-gray-400">Opportunity</th><th class="p-4 text-sm font-semibold uppercase text-gray-400">Email (Est.)</th><th class="p-4 text-sm font-semibold uppercase text-gray-400">Phone (Est.)</th><th class="p-4 text-sm font-semibold uppercase text-gray-400">Visit Site</th>
+                        </tr></thead><tbody id="results-table-poor-seo"></tbody>
+                    </table>
+                </div></div>
+            </div>
+        </div>
+        
+        <!-- Broken Site Tool -->
+        <div id="broken-site-tool" class="hidden">
+            <div class="text-center">
+                <h1 class="text-2xl md:text-4xl font-bold text-red-400">Broken & Poor Design Hunter</h1>
+                <p class="text-gray-400 mt-2 text-sm md:text-base">Find sites that are down or have critical design flaws.</p>
+            </div>
+             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 justify-center items-center pt-2 gap-4">
+                <div class="w-full"><label for="broken-country-filter" class="block text-sm font-medium text-gray-300 mb-2 text-center">Country:</label><select id="broken-country-filter" class="bg-gray-700 border border-gray-600 text-white text-sm rounded-lg focus:ring-red-500 focus:border-red-500 block w-full p-2.5"></select></div>
+                <div class="w-full"><label for="broken-extension-filter" class="block text-sm font-medium text-gray-300 mb-2 text-center">Extension:</label><select id="broken-extension-filter" class="bg-gray-700 border border-gray-600 text-white text-sm rounded-lg focus:ring-red-500 focus:border-red-500 block w-full p-2.5"></select></div>
+                <div class="w-full"><label for="broken-business-filter" class="block text-sm font-medium text-gray-300 mb-2 text-center">Business Type:</label><select id="broken-business-filter" class="bg-gray-700 border border-gray-600 text-white text-sm rounded-lg focus:ring-red-500 focus:border-red-500 block w-full p-2.5"></select></div>
+            </div>
+            <div id="action-buttons-broken-site" class="flex flex-wrap gap-4 justify-center pt-4">
+                 <button data-count="500" class="scrape-btn-option bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-full transition-transform transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-red-500/50 flex items-center justify-center">
+                     <span>Scrape 500</span><div class="loader hidden lds-dual-ring ml-2"></div></button>
+                <button data-count="1000" class="scrape-btn-option bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-full transition-transform transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-red-500/50 flex items-center justify-center">
+                     <span>Scrape 1000</span><div class="loader hidden lds-dual-ring ml-2"></div></button>
+                <button data-count="5000" class="scrape-btn-option bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-full transition-transform transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-red-500/50 flex items-center justify-center">
+                     <span>Scrape 5000</span><div class="loader hidden lds-dual-ring ml-2"></div></button>
+                <button data-count="10000" class="scrape-btn-option bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-full transition-transform transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-red-500/50 flex items-center justify-center">
+                     <span>Scrape 10,000</span><div class="loader hidden lds-dual-ring ml-2"></div></button>
+            </div>
+             <div id="results-container-broken-site" class="hidden mt-6">
+                <div class="flex flex-col md:flex-row justify-between items-center mb-4 gap-4">
+                    <h2 class="text-xl md:text-2xl font-bold text-gray-200">Potential Leads</h2>
+                    <div class="flex items-center gap-4">
+                        <p id="leads-count-broken-site" class="text-lg font-medium text-red-400 bg-gray-700 px-3 py-1 rounded-full"></p>
+                        <button id="export-btn-broken-site" class="hidden bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-full text-sm transition-transform transform hover:scale-105">Export as CSV</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto bg-gray-900 rounded-lg border border-gray-700"><div class="h-[60vh] overflow-y-auto">
+                    <table class="min-w-full text-left">
+                        <thead class="bg-gray-700/50 sticky top-0 z-10"><tr>
+                            <th class="p-4 text-sm font-semibold uppercase text-gray-400">Domain</th><th class="p-4 text-sm font-semibold uppercase text-gray-400">Business Type</th><th class="p-4 text-sm font-semibold uppercase text-gray-400">Owner (Est.)</th><th class="p-4 text-sm font-semibold uppercase text-gray-400">Country</th><th class="p-4 text-sm font-semibold uppercase text-gray-400 text-center">Site Status</th><th class="p-4 text-sm font-semibold uppercase text-gray-400 text-center">Design Score /100</th><th class="p-4 text-sm font-semibold uppercase text-gray-400">Opportunity</th><th class="p-4 text-sm font-semibold uppercase text-gray-400">Find Contact</th>
+                        </tr></thead><tbody id="results-table-broken-site"></tbody>
+                    </table>
+                </div></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const loginModal = document.getElementById('login-modal');
+            const loginCard = document.getElementById('login-card');
+            const welcomeModal = document.getElementById('welcome-modal');
+            const mainContainer = document.getElementById('main-container');
+            const loginForm = document.getElementById('login-form');
+            const usernameInput = document.getElementById('username');
+            const passwordInput = document.getElementById('password');
+            const errorMessage = document.getElementById('error-message');
+            const authTokenKey = 'expired-domain-hunter-auth-token';
+            const secretToken = 'asif-malik-secret-device-token-123';
+            const savedUsernameKey = 'expired-domain-hunter-username';
+            const expiredTabBtn = document.getElementById('expired-tab-btn');
+            const poorSeoTabBtn = document.getElementById('poor-seo-tab-btn');
+            const brokenSiteTabBtn = document.getElementById('broken-site-tab-btn');
+            const expiredDomainTool = document.getElementById('expired-domain-tool');
+            const poorSeoTool = document.getElementById('poor-seo-tool');
+            const brokenSiteTool = document.getElementById('broken-site-tool');
+            const actionButtonsExpired = document.getElementById('action-buttons-expired');
+            const resultsTableExpired = document.getElementById('results-table-expired');
+            const leadsCountExpired = document.getElementById('leads-count-expired');
+            const exportBtnExpired = document.getElementById('export-btn-expired');
+            const countryFilter = document.getElementById('country-filter');
+            const extensionFilter = document.getElementById('extension-filter');
+            const registrarFilter = document.getElementById('registrar-filter');
+            const businessFilter = document.getElementById('business-filter');
+            const trafficFilter = document.getElementById('traffic-filter');
+            const priceFilter = document.getElementById('price-filter');
+            const actionButtonsPoorSeo = document.getElementById('action-buttons-poor-seo');
+            const resultsContainerPoorSeo = document.getElementById('results-container-poor-seo');
+            const resultsTablePoorSeo = document.getElementById('results-table-poor-seo');
+            const leadsCountPoorSeo = document.getElementById('leads-count-poor-seo');
+            const exportBtnPoorSeo = document.getElementById('export-btn-poor-seo');
+            const exportContactsBtnPoorSeo = document.getElementById('export-contacts-btn-poor-seo');
+            const poorCountryFilter = document.getElementById('poor-country-filter');
+            const poorExtensionFilter = document.getElementById('poor-extension-filter');
+            const poorBusinessFilter = document.getElementById('poor-business-filter');
+            const poorTrafficFilter = document.getElementById('poor-traffic-filter');
+            const actionButtonsBrokenSite = document.getElementById('action-buttons-broken-site');
+            const resultsContainerBrokenSite = document.getElementById('results-container-broken-site');
+            const resultsTableBrokenSite = document.getElementById('results-table-broken-site');
+            const leadsCountBrokenSite = document.getElementById('leads-count-broken-site');
+            const exportBtnBrokenSite = document.getElementById('export-btn-broken-site');
+            const brokenCountryFilter = document.getElementById('broken-country-filter');
+            const brokenExtensionFilter = document.getElementById('broken-extension-filter');
+            const brokenBusinessFilter = document.getElementById('broken-business-filter');
+            const businessKeywords = { 'Bakery / Cafe': ['baker', 'cafe', 'coffee', 'patisserie'], 'Construction': ['construction', 'builders', 'pros'], 'Healthcare / Clinic': ['health', 'clinic', 'medical', 'dental'], 'Tech / Agency': ['tech', 'agency', 'solutions', 'software', 'consulting'], 'E-commerce / Fashion': ['fashion', 'shop', 'store', 'boutique', 'hub'], 'Hotel / Hospitality': ['hotel', 'resort', 'inn', 'lodge'], 'Arts / Culture': ['art', 'gallery', 'museum', 'classics'], 'Real Estate': ['realestate', 'realty', 'properties'], 'Wellness / Spa': ['yoga', 'spa', 'wellness', 'fitness', 'beauty'], 'Legal / Law': ['legal', 'law', 'attorney', 'services'], 'Restaurant': ['diner', 'restaurant', 'eats', 'grill', 'pizza', 'ramen', 'tapas', 'pierogi'], 'Travel': ['travel', 'tours', 'guide'], 'Pet Services': ['pet', 'vet', 'resort'], 'Home Services': ['electricians', 'plumbing', 'solar'], 'Automotive': ['auto', 'car', 'shop'], 'Boating': ['boat', 'marine'], 'Bar / Pub': ['pub', 'bar', 'tavern'], 'Design': ['design'], 'Nature': ['nature'], 'Bikes': ['bikes'], 'Finance': ['finance'] };
+            const countryTlds = { 'Afghanistan': '.af', 'Argentina': '.ar', 'Australia': '.com.au', 'Austria': '.at', 'Bangladesh': '.bd', 'Belgium': '.be', 'Brazil': '.br', 'Canada': '.ca', 'China': '.cn', 'Colombia/Global': '.co', 'Czech Rep.': '.cz', 'Denmark': '.dk', 'Egypt': '.eg', 'Finland': '.fi', 'France': '.fr', 'Germany': '.de', 'Global-Com': '.com', 'Global-Net': '.net', 'Global': '.org', 'Greece': '.gr', 'Hungary': '.hu', 'India': '.in', 'Indonesia': '.id', 'Iran': '.ir', 'Ireland': '.ie', 'Italy': '.it', 'Japan': '.jp', 'Malaysia': '.my', 'Mexico': '.mx', 'Netherlands': '.nl', 'New Zealand': '.nz', 'Nigeria': '.ng', 'Norway': '.no', 'Pakistan': '.pk', 'Philippines': '.ph', 'Poland': '.pl', 'Portugal': '.pt', 'Russia': '.ru', 'S. Korea': '.kr', 'Saudi Arabia': '.sa', 'Singapore': '.com.sg', 'South Africa': '.co.za', 'Spain': '.es', 'Sweden': '.se', 'Switzerland': '.ch', 'Thailand': '.th', 'Turkey': '.com.tr', 'UAE': '.ae', 'UK': '.co.uk', 'USA': '.us', 'Ukraine': '.ua', 'Vietnam': '.vn' };
+            const registrars = [ 'GoDaddy', 'Namecheap', 'Hostinger', 'Google Domains', 'Bluehost', 'Domain.com', 'IONOS', 'Network Solutions', 'Hover', 'Dynadot', 'Tucows', 'Enom', 'Name.com', 'PublicDomainRegistry', 'Gandi' ];
+            const ownerNames = ['Apex Innovations LLC', 'GreenLeaf Organics', 'Quantum Solutions Inc.', 'Coastal Adventures Ltd.', 'Sunrise Cafe Group', 'Horizon Logistics', 'Starlight Media', 'Pinnacle Finance', 'NextGen Robotics', 'UrbanEats Co.'];
+            let currentLeads = [];
+            let isScraping = false;
+            let currentScrapeProcessId = null;
+            let activeScrapeButton = null;
+
+            function proceedToTool() {
+                loginModal.classList.add('fade-out');
+                setTimeout(() => loginModal.classList.add('hidden'), 500);
+                welcomeModal.classList.remove('hidden');
+                setTimeout(() => {
+                    welcomeModal.classList.add('fade-out');
+                    setTimeout(() => {
+                        welcomeModal.classList.add('hidden');
+                        mainContainer.classList.remove('hidden');
+                        mainContainer.classList.add('fade-in');
+                    }, 500);
+                }, 2500);
+            }
+
+            loginForm.addEventListener('submit', function(event) {
+                event.preventDefault();
+                const username = usernameInput.value;
+                const password = passwordInput.value;
+                if (username === "Asifmalik" && password === "Asif@123") {
+                    localStorage.setItem(authTokenKey, secretToken);
+                    localStorage.setItem(savedUsernameKey, username);
+                    proceedToTool();
+                } else {
+                    errorMessage.classList.remove('hidden');
+                    loginCard.classList.add('shake-error');
+                    setTimeout(() => loginCard.classList.remove('shake-error'), 500);
+                }
+            });
+            
+            function generateMasterDatabase(size, country, extension, registrar, business, minTraffic, minPrice) {
+                const db = [];
+                const prefixes = ['pro', 'global', 'active', 'my', 'the', 'best', 'online', 'new', 'city'];
+                let keywordPool = Object.values(businessKeywords).flat();
+                if (business !== 'all') keywordPool = businessKeywords[business];
+                let tldPool = Object.values(countryTlds);
+                if (country !== 'all') { const specificTld = Object.entries(countryTlds).find(([name]) => name === country)?.[1]; if(specificTld) tldPool = [specificTld]; }
+                if (extension !== 'all') tldPool = tldPool.filter(tld => tld === extension);
+                let registrarPool = registrars;
+                if (registrar !== 'all') registrarPool = [registrar];
+                if (tldPool.length === 0 || keywordPool.length === 0) return [];
+                const generated = new Set();
+                while(db.length < size) {
+                    const prefix = prefixes[Math.floor(Math.random() * prefixes.length)];
+                    const keyword = keywordPool[Math.floor(Math.random() * keywordPool.length)];
+                    const tld = tldPool[Math.floor(Math.random() * tldPool.length)];
+                    const domain = `${prefix}${keyword}${tld}`;
+                    if(generated.has(domain)) continue;
+                    const monthlyTraffic = Math.floor(Math.random() * 50000) + 500;
+                    const da = Math.floor(Math.random() * 50) + 5;
+                    const backlinks = Math.floor(Math.random() * 15000) + 100;
+                    const price = Math.round(50 + (da * 5) + (backlinks / 100) + (monthlyTraffic / 50));
+                    if (monthlyTraffic < minTraffic || price < minPrice) { if(Math.random() < 0.95) continue; }
+                    generated.add(domain);
+                    db.push({ domain, da, backlinks, monthlyTraffic, price, age: Math.floor(Math.random() * 18) + 2, daysExpired: Math.floor(Math.random() * 90) + 1, registrar: registrarPool[Math.floor(Math.random() * registrarPool.length)], previousOwner: ownerNames[Math.floor(Math.random() * ownerNames.length)] });
+                }
+                return db;
+            }
+            
+            function generatePoorSitesDatabase(size, country, extension, business, maxTraffic) {
+                const db = [];
+                const prefixes = ['my', 'the', 'get', 'we-are'];
+                let keywordPool = Object.values(businessKeywords).flat();
+                if (business !== 'all') keywordPool = businessKeywords[business];
+                let tldPool = Object.values(countryTlds);
+                if (country !== 'all') { const specificTld = Object.entries(countryTlds).find(([name]) => name === country)?.[1]; if(specificTld) tldPool = [specificTld]; }
+                if (extension !== 'all') tldPool = tldPool.filter(tld => tld === extension);
+                if (tldPool.length === 0 || keywordPool.length === 0) return [];
+                const generated = new Set();
+                while(db.length < size) {
+                    const prefix = prefixes[Math.floor(Math.random() * prefixes.length)];
+                    const keyword = keywordPool[Math.floor(Math.random() * keywordPool.length)];
+                    const tld = tldPool[Math.floor(Math.random() * tldPool.length)];
+                    const domain = `${prefix}${keyword}${tld}`;
+                    if(generated.has(domain)) continue;
+                    generated.add(domain);
+                    const owner = ownerNames[Math.floor(Math.random() * ownerNames.length)];
+                    db.push({ domain, owner, da: Math.floor(Math.random() * 15) + 1, monthlyTraffic: Math.floor(Math.random() * maxTraffic), seoScore: Math.floor(Math.random() * 40) + 10, designScore: Math.floor(Math.random() * 45) + 5, email: `contact@${domain}`, phone: `+1-555-${Math.floor(1000 + Math.random() * 9000)}` });
+                }
+                return db;
+            }
+
+            function generateBrokenSitesDatabase(size, country, extension, business) {
+                const db = [];
+                const prefixes = ['old', 'archive', 'classic', 'legacy'];
+                let keywordPool = Object.values(businessKeywords).flat();
+                if (business !== 'all') keywordPool = businessKeywords[business];
+                let tldPool = Object.values(countryTlds);
+                if (country !== 'all') { const specificTld = Object.entries(countryTlds).find(([name]) => name === country)?.[1]; if(specificTld) tldPool = [specificTld]; }
+                if (extension !== 'all') tldPool = tldPool.filter(tld => tld === extension);
+                if (tldPool.length === 0 || keywordPool.length === 0) return [];
+                const generated = new Set();
+                while(db.length < size) {
+                    const prefix = prefixes[Math.floor(Math.random() * prefixes.length)];
+                    const keyword = keywordPool[Math.floor(Math.random() * keywordPool.length)];
+                    const tld = tldPool[Math.floor(Math.random() * tldPool.length)];
+                    const domain = `${prefix}${keyword}${tld}`;
+                    if(generated.has(domain)) continue;
+                    generated.add(domain);
+                    db.push({ domain, owner: ownerNames[Math.floor(Math.random() * ownerNames.length)], status: Math.random() > 0.5 ? 'Site Down' : 'Poor Structure', designScore: Math.floor(Math.random() * 20) + 1 });
+                }
+                return db;
+            }
+
+            function inferBusinessType(domain) { for (const type in businessKeywords) { for (const keyword of businessKeywords[type]) { if (domain.toLowerCase().includes(keyword)) return type; } } return 'General Business'; }
+            function inferCountry(domain) { for (const country in countryTlds) { if (domain.endsWith(countryTlds[country])) { return country.replace('-Com','').replace('-Net',''); } } return 'Unknown'; }
+
+            function renderExpiredRow(result) { const row = document.createElement('tr'); row.className = 'border-b border-gray-800 hover:bg-gray-800/50 transition-colors'; row.innerHTML = `<td class="p-4 font-medium text-sm whitespace-nowrap">${result.domain}</td><td class="p-4 text-gray-300 text-sm whitespace-nowrap">${inferBusinessType(result.domain)}</td><td class="p-4 text-gray-300 text-sm whitespace-nowrap">${result.previousOwner}</td><td class="p-4 text-gray-300 text-sm whitespace-nowrap">${inferCountry(result.domain)}</td><td class="p-4 text-center text-gray-300 text-sm">${result.da}</td><td class="p-4 text-center text-gray-300 text-sm">${result.backlinks.toLocaleString()}</td><td class="p-4 text-center text-gray-300 text-sm">${result.monthlyTraffic.toLocaleString()}</td><td class="p-4 text-center font-bold text-green-400 text-sm">$${result.price.toLocaleString()}</td><td class="p-4 text-center text-gray-300 text-sm">${result.age} yrs</td><td class="p-4 text-center text-gray-300 text-sm">${result.daysExpired}</td><td class="p-4 text-gray-300 text-sm whitespace-nowrap">${result.registrar}</td><td class="p-4 text-sm whitespace-nowrap"><a href="https://www.google.com/search?q=${encodeURIComponent(`"${result.domain}" previous owner`)}" target="_blank" class="text-blue-400 hover:underline">Search</a></td>`; return row; }
+            function renderPoorSeoRow(result) { const row = document.createElement('tr'); row.className = 'border-b border-gray-800 hover:bg-gray-800/50 transition-colors'; row.innerHTML = `<td class="p-4 font-medium text-sm whitespace-nowrap">${result.domain}</td><td class="p-4 text-gray-300 text-sm whitespace-nowrap">${inferBusinessType(result.domain)}</td><td class="p-4 text-gray-300 text-sm whitespace-nowrap">${result.owner}</td><td class="p-4 text-gray-300 text-sm whitespace-nowrap">${inferCountry(result.domain)}</td><td class="p-4 text-center text-red-400 text-sm">${result.da}</td><td class="p-4 text-center text-red-400 text-sm">${result.monthlyTraffic.toLocaleString()}</td><td class="p-4 text-center text-yellow-400 text-sm font-semibold">${result.seoScore}</td><td class="p-4 text-center text-yellow-400 text-sm font-semibold">${result.designScore}</td><td class="p-4 text-green-400 text-sm whitespace-nowrap">Full Redesign & SEO</td><td class="p-4 text-gray-300 text-sm whitespace-nowrap">${Math.random() > 0.4 ? result.email : 'N/A'}</td><td class="p-4 text-gray-300 text-sm whitespace-nowrap">${Math.random() > 0.6 ? result.phone : 'N/A'}</td><td class="p-4 text-sm whitespace-nowrap"><a href="http://${result.domain}" target="_blank" class="text-blue-400 hover:underline">Visit</a></td>`; return row; }
+            function renderBrokenSiteRow(result) { const row = document.createElement('tr'); row.className = 'border-b border-gray-800 hover:bg-gray-800/50 transition-colors'; row.innerHTML = `<td class="p-4 font-medium text-sm whitespace-nowrap">${result.domain}</td><td class="p-4 text-gray-300 text-sm whitespace-nowrap">${inferBusinessType(result.domain)}</td><td class="p-4 text-gray-300 text-sm whitespace-nowrap">${result.owner}</td><td class="p-4 text-gray-300 text-sm whitespace-nowrap">${inferCountry(result.domain)}</td><td class="p-4 text-center font-bold text-red-500 text-sm">${result.status}</td><td class="p-4 text-center text-yellow-400 text-sm font-semibold">${result.designScore}</td><td class="p-4 text-green-400 text-sm whitespace-nowrap">Full Rebuild</td><td class="p-4 text-sm whitespace-nowrap"><a href="https://www.google.com/search?q=${encodeURIComponent(`"${result.domain}" contact`)}" target="_blank" class="text-blue-400 hover:underline">Find Contact</a></td>`; return row; }
+            
+            function resetScrapingState() { isScraping = false; cancelAnimationFrame(currentScrapeProcessId); currentScrapeProcessId = null; if(activeScrapeButton) { const buttonText = activeScrapeButton.querySelector('span'); const loader = activeScrapeButton.querySelector('.loader'); const count = activeScrapeButton.dataset.count; buttonText.textContent = `Scrape ${count}`; loader.classList.add('hidden'); } document.querySelectorAll('.scrape-btn-option').forEach(btn => btn.disabled = false); activeScrapeButton = null; }
+
+            function handleScrape(count, clickedButton, toolType) {
+                isScraping = true;
+                activeScrapeButton = clickedButton;
+                document.querySelectorAll('.scrape-btn-option').forEach(btn => btn.disabled = true);
+                clickedButton.disabled = false;
+                const buttonText = clickedButton.querySelector('span');
+                const loader = clickedButton.querySelector('.loader');
+                buttonText.textContent = 'Stop Scraping';
+                loader.classList.remove('hidden');
+
+                let domainsToProcess;
+                let resultsTable, leadsCount, exportBtn, resultsContainer, exportContactsBtn;
+
+                if (toolType === 'expired') {
+                    resultsTable = resultsTableExpired; leadsCount = leadsCountExpired; exportBtn = exportBtnExpired; resultsContainer = resultsContainerExpired;
+                    const f = { country: countryFilter.value, extension: extensionFilter.value, registrar: registrarFilter.value, business: businessFilter.value, minTraffic: parseInt(trafficFilter.value, 10) || 0, minPrice: parseInt(priceFilter.value, 10) || 0 };
+                    domainsToProcess = generateMasterDatabase(count, f.country, f.extension, f.registrar, f.business, f.minTraffic, f.minPrice);
+                } else if (toolType === 'poor-seo') {
+                    resultsTable = resultsTablePoorSeo; leadsCount = leadsCountPoorSeo; exportBtn = exportBtnPoorSeo; resultsContainer = resultsContainerPoorSeo; exportContactsBtn = exportContactsBtnPoorSeo;
+                    const f = { country: poorCountryFilter.value, extension: poorExtensionFilter.value, business: poorBusinessFilter.value, maxTraffic: parseInt(poorTrafficFilter.value, 10) || 1000 };
+                    domainsToProcess = generatePoorSitesDatabase(count, f.country, f.extension, f.business, f.maxTraffic);
+                } else { // broken-site
+                    resultsTable = resultsTableBrokenSite; leadsCount = leadsCountBrokenSite; exportBtn = exportBtnBrokenSite; resultsContainer = resultsContainerBrokenSite;
+                    const f = { country: brokenCountryFilter.value, extension: brokenExtensionFilter.value, business: brokenBusinessFilter.value };
+                    domainsToProcess = generateBrokenSitesDatabase(count, f.country, f.extension, f.business);
+                }
+                
+                resultsTable.innerHTML = '';
+                leadsCount.textContent = '';
+                resultsContainer.classList.remove('hidden');
+                exportBtn.classList.add('hidden');
+                if (exportContactsBtn) exportContactsBtn.classList.add('hidden');
+                currentLeads = domainsToProcess;
+                let index = 0;
+                const chunkSize = 200;
+                const fragment = document.createDocumentFragment();
+
+                function renderChunk() {
+                    if (!isScraping) return;
+                    const end = Math.min(index + chunkSize, domainsToProcess.length);
+                    for (let i = index; i < end; i++) {
+                        if (toolType === 'expired') fragment.appendChild(renderExpiredRow(domainsToProcess[i]));
+                        else if (toolType === 'poor-seo') fragment.appendChild(renderPoorSeoRow(domainsToProcess[i]));
+                        else fragment.appendChild(renderBrokenSiteRow(domainsToProcess[i]));
+                    }
+                    resultsTable.appendChild(fragment);
+                    index = end;
+                    if (index < domainsToProcess.length) {
+                        currentScrapeProcessId = requestAnimationFrame(renderChunk);
+                    } else {
+                        leadsCount.textContent = `${domainsToProcess.length} Leads Found`;
+                        exportBtn.classList.remove('hidden');
+                        if (exportContactsBtn) exportContactsBtn.classList.remove('hidden');
+                        resetScrapingState();
+                    }
+                }
+                currentScrapeProcessId = requestAnimationFrame(renderChunk);
+            }
+
+            function exportToCsv(toolType, contactsOnly = false) {
+                if (currentLeads.length === 0) return;
+                let filename, headers;
+                
+                if(toolType === 'expired') {
+                    filename = 'expired_domain_leads.csv';
+                    headers = ["Domain", "Business Type", "Previous Owner (Est.)", "Country", "DA", "Backlinks", "Monthly Traffic", "Price ($)", "Age", "Days Expired", "Registrar"];
+                } else if (toolType === 'poor-seo') {
+                    if (contactsOnly) {
+                        filename = 'poor_seo_contacts.csv';
+                        headers = ["Domain", "Owner (Est.)", "Email (Est.)", "Phone (Est.)"];
+                    } else {
+                        filename = 'poor_seo_leads.csv';
+                        headers = ["Domain", "Business Type", "Owner (Est.)", "Country", "DA", "Monthly Traffic", "SEO Score", "Design Score", "Opportunity", "Email (Est.)", "Phone (Est.)"];
+                    }
+                } else {
+                    filename = 'broken_site_leads.csv';
+                    headers = ["Domain", "Business Type", "Owner (Est.)", "Country", "Site Status", "Design Score", "Opportunity"];
+                }
+                const csvRows = [headers.join(',')]; 
+                currentLeads.forEach(lead => {
+                    let row;
+                    if(toolType === 'expired') {
+                         row = [ lead.domain, inferBusinessType(lead.domain), lead.previousOwner, inferCountry(lead.domain), lead.da, lead.backlinks, lead.monthlyTraffic, lead.price, lead.age, lead.daysExpired, lead.registrar ];
+                    } else if (toolType === 'poor-seo') {
+                        const email = Math.random() > 0.4 ? lead.email : '';
+                        const phone = Math.random() > 0.6 ? lead.phone : '';
+                        if (contactsOnly) {
+                            if (email || phone) row = [lead.domain, lead.owner, email, phone];
+                            else return;
+                        } else {
+                             row = [ lead.domain, inferBusinessType(lead.domain), lead.owner, inferCountry(lead.domain), lead.da, lead.monthlyTraffic, lead.seoScore, lead.designScore, "Full Redesign & SEO", email, phone ];
+                        }
+                    } else {
+                         row = [ lead.domain, inferBusinessType(lead.domain), lead.owner, inferCountry(lead.domain), lead.status, lead.designScore, "Full Rebuild" ];
+                    }
+                    const sanitize = (field) => { let strField = String(field); if (strField.includes(',')) return `"${strField}"`; return strField; };
+                    csvRows.push(row.map(sanitize).join(','));
+                });
+                const csvContent = csvRows.join('\n');
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement("a");
+                if (link.download !== undefined) {
+                    const url = URL.createObjectURL(blob);
+                    link.setAttribute("href", url);
+                    link.setAttribute("download", filename);
+                    link.style.visibility = 'hidden';
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                }
+            }
+            
+            function populateFilters(countryEl, extensionEl, registrarEl, businessEl) {
+                countryEl.innerHTML = ''; extensionEl.innerHTML = ''; if(registrarEl) registrarEl.innerHTML = ''; businessEl.innerHTML = '';
+                const allCountriesOption = document.createElement('option'); allCountriesOption.value = 'all'; allCountriesOption.textContent = 'All Countries'; countryEl.appendChild(allCountriesOption);
+                const countryNames = [...new Set(Object.keys(countryTlds))].sort();
+                countryNames.forEach(name => { const option = document.createElement('option'); option.value = name; option.textContent = name.replace('-Com','').replace('-Net',''); countryEl.appendChild(option); });
+                const allExtensionsOption = document.createElement('option'); allExtensionsOption.value = 'all'; allExtensionsOption.textContent = 'All Extensions'; extensionEl.appendChild(allExtensionsOption);
+                const extensions = [...new Set(Object.values(countryTlds))].sort();
+                extensions.forEach(ext => { const option = document.createElement('option'); option.value = ext; option.textContent = ext; extensionEl.appendChild(option); });
+                if(registrarEl) {
+                    const allRegistrarsOption = document.createElement('option'); allRegistrarsOption.value = 'all'; allRegistrarsOption.textContent = 'All Registrars'; registrarEl.appendChild(allRegistrarsOption);
+                    registrars.sort().forEach(reg => { const option = document.createElement('option'); option.value = reg; option.textContent = reg; registrarEl.appendChild(option); });
+                }
+                const allBusinessOption = document.createElement('option'); allBusinessOption.value = 'all'; allBusinessOption.textContent = 'All Business Types'; businessEl.appendChild(allBusinessOption);
+                const businessTypes = [...new Set(Object.keys(businessKeywords))].sort();
+                businessTypes.forEach(type => { const option = document.createElement('option'); option.value = type; option.textContent = type; businessEl.appendChild(option); });
+            }
+
+            if (localStorage.getItem(authTokenKey) === secretToken) {
+                loginModal.classList.add('hidden');
+                mainContainer.classList.remove('hidden');
+            } else {
+                loginModal.classList.remove('hidden');
+                loginModal.classList.add('fade-in');
+                const savedUser = localStorage.getItem(savedUsernameKey);
+                if(savedUser) usernameInput.value = savedUser;
+            }
+
+            populateFilters(countryFilter, extensionFilter, registrarFilter, businessFilter);
+            populateFilters(poorCountryFilter, poorExtensionFilter, null, poorBusinessFilter);
+            populateFilters(brokenCountryFilter, brokenExtensionFilter, null, brokenBusinessFilter);
+
+            expiredTabBtn.addEventListener('click', () => {
+                expiredTabBtn.classList.add('active'); poorSeoTabBtn.classList.remove('active'); brokenSiteTabBtn.classList.remove('active');
+                expiredDomainTool.classList.remove('hidden'); poorSeoTool.classList.add('hidden'); brokenSiteTool.classList.add('hidden');
+            });
+            poorSeoTabBtn.addEventListener('click', () => {
+                poorSeoTabBtn.classList.add('active'); expiredTabBtn.classList.remove('active'); brokenSiteTabBtn.classList.remove('active');
+                poorSeoTool.classList.remove('hidden'); expiredDomainTool.classList.add('hidden'); brokenSiteTool.classList.add('hidden');
+            });
+            brokenSiteTabBtn.addEventListener('click', () => {
+                brokenSiteTabBtn.classList.add('active'); expiredTabBtn.classList.remove('active'); poorSeoTabBtn.classList.remove('active');
+                brokenSiteTool.classList.remove('hidden'); expiredDomainTool.classList.add('hidden'); poorSeoTool.classList.add('hidden');
+            });
+
+            function handleButtonClick(event, toolType) {
+                const clickedButton = event.target.closest('.scrape-btn-option');
+                if (clickedButton) {
+                    if(isScraping) {
+                        resetScrapingState();
+                    } else {
+                        handleScrape(parseInt(clickedButton.dataset.count, 10), clickedButton, toolType);
+                    }
+                }
+            }
+            actionButtonsExpired.addEventListener('click', (e) => handleButtonClick(e, 'expired'));
+            actionButtonsPoorSeo.addEventListener('click', (e) => handleButtonClick(e, 'poor-seo'));
+            actionButtonsBrokenSite.addEventListener('click', (e) => handleButtonClick(e, 'broken-site'));
+
+            exportBtnExpired.addEventListener('click', () => exportToCsv('expired'));
+            exportBtnPoorSeo.addEventListener('click', () => exportToCsv('poor-seo'));
+            exportContactsBtnPoorSeo.addEventListener('click', () => exportToCsv('poor-seo', true));
+            exportBtnBrokenSite.addEventListener('click', () => exportToCsv('broken-site'));
+        });
+    </script>
+</body>
+</html>
+
